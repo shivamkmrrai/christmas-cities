@@ -11,7 +11,13 @@ $('city').innerHTML = CITIES.filter(c => !c.hidden).map(c => `<option value="${c
 const ruler = document.createElement('canvas').getContext('2d');
 function fitMenu(name) { const s = getComputedStyle($('city')); ruler.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; $('city').style.width = Math.max(100, Math.ceil(ruler.measureText(name).width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight)) + 2) + 'px'; }
 const markDock = buildDock(CITIES.filter(c => c.load && !c.hidden), id => show(id));
-async function show(id) { const c = CITIES.find(e => e.id === id && e.load) || CITIES[0]; $('city').value = c.id; fitMenu(c.name); markDock(c); setTitle(c.name); const { default: city } = await c.load(); await new Promise(r => setTimeout(r)); const extras = loadCity(city); extras.catch(console.error); }
+async function show(id) { const c = CITIES.find(e => e.id === id && e.load) || CITIES[0]; $('city').value = c.id; fitMenu(c.name); markDock(c); setTitle(c.name); const { default: city } = await c.load(); await new Promise(r => setTimeout(r)); const extras = loadCity(city); extras.then(fetchOthers).catch(console.error); }
+/* once the first city is complete, the files of the others are downloaded in the background but not started, so that switching does not wait for the internet and nothing stutters */
+let fetched = false;
+function fetchOthers() {
+  if (fetched) return; fetched = true; const files = new Set(CITIES.filter(c => c.load && !c.hidden).flatMap(c => [`./cities/${c.id}.js`, ...(c.needs || []).map(n => `./engine/${n}.js`)]));
+  for (const f of files) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: new URL(f, import.meta.url).href }));
+}
 $('city').onchange = e => show(e.target.value);
 
 warmUp(); show(location.hash.slice(1) || 'paris');
