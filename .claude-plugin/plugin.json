@@ -1,0 +1,6 @@
+{
+  "name": "miniature-world",
+  "version": "1.0.0",
+  "description": "Build an interactive 3D miniature world, such as a city, village or fantasy place on a cut-away block of earth, with five weathers, people, traffic, boats and sound. Runs in the browser and as a Claude artifact.",
+  "license": "MIT"
+}
