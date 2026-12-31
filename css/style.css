@@ -1,0 +1,70 @@
+:root{--ink:#14181f;--title:#141a26;--f:"Helvetica Neue",Helvetica,"Inter",Arial,sans-serif;--ease:cubic-bezier(.3,1,.35,1)}
+.lite{--title:#fbf8f2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#c3cfdb;color:var(--ink);font:500 15px/1.35 var(--f);-webkit-font-smoothing:antialiased}
+canvas#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}canvas#c:active{cursor:grabbing}
+#ui{position:fixed;inset:0;pointer-events:none}#ui>div{pointer-events:auto}
+h1{position:absolute;top:var(--tt);left:0;right:0;margin:0;height:var(--th);display:flex;justify-content:center;color:var(--title);transition:color 1s}h1 svg{height:100%;width:auto;display:block;overflow:hidden}
+/* ---- bar: soft translucent tray, plain white pill ---- */
+#bar{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center;gap:8px;transition:opacity .35s,transform .45s var(--ease);pointer-events:none!important}#bar>*{pointer-events:auto}
+.tray{position:relative;display:flex;align-items:center;height:48px;padding:4px;border-radius:24px;background:rgba(246,247,249,.6);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 6px 22px -4px rgba(20,28,44,.22)}
+button,select{font:inherit;color:inherit;background:none;border:0;height:40px;border-radius:20px;cursor:pointer;position:relative}
+.tray button{display:flex;align-items:center;justify-content:center;gap:8px;width:44px;padding:0;flex:none;overflow:hidden;transition:width .45s var(--ease),opacity .2s}
+svg{flex:none}button svg{width:20px;height:20px;fill:transparent;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:fill .25s}
+.tray button[aria-pressed=false]:hover,#rec:hover,select:hover{opacity:.55}
+#wx button[aria-pressed=true] svg{fill:currentColor}#wx span{width:0;margin-left:-8px;overflow:hidden;white-space:nowrap;opacity:0;transition:width .45s var(--ease),opacity .25s}#wx button[aria-pressed=true] span{opacity:1;margin-left:0}
+#thumb{position:absolute;left:4px;top:4px;height:40px;width:44px;border-radius:20px;background:#fff;transition:transform .45s var(--ease),width .45s var(--ease)}
+select{width:100px;padding:0 28px 0 16px;appearance:none;-webkit-appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' fill='none' stroke='%2314181f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.200 5 5.400 9 1.200'/%3E%3C/svg%3E") no-repeat right 14px center}option{color:#14181f;background:#fff}
+:focus-visible{outline:2px solid #2f6fd0;outline-offset:-2px}
+#fps{position:fixed;left:16px;top:16px;height:28px;padding:0 11px;font-size:12px;font-variant-numeric:tabular-nums;background:rgba(246,247,249,.6);border-radius:14px}#fps span{opacity:.55}
+.moving #bar,.clean #bar,.boot #bar{opacity:0;transform:translateY(24px)}.moving #bar>*,.clean #bar>*,.boot #bar>*{pointer-events:none}.clean canvas#c{cursor:none}
+.clean #fps,.nofps #fps,.boot #fps,.rec #fps{display:none}
+/* ---- music and city sound: two small round buttons. On is solid white, off is crossed out ---- */
+.chip{position:absolute;right:16px;top:16px;width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;pointer-events:auto;background:rgba(246,247,249,.6);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 4px 14px -4px rgba(20,28,44,.2);transition:opacity .35s,transform .45s var(--ease),background .25s}
+#snd{top:60px}.chip::after{content:"";position:absolute;inset:-4px}.chip svg{width:18px;height:18px}.chip:hover svg{opacity:.55}.chip:active svg{scale:.88}
+.chip[aria-pressed=true]{background:#fff}.chip[aria-pressed=true] svg{fill:currentColor}.chip[aria-pressed=true] .slash{display:none}.chip[aria-pressed=false] g{mask:url(#gap)}.chip[aria-pressed=false] .near{display:none}
+@keyframes sway{0%,100%{transform:rotate(-9deg)}25%{transform:translateY(-1.5px) scale(1.05)}50%{transform:rotate(9deg)}75%{transform:translateY(-1.5px) scale(1.05)}}
+#lnote[aria-pressed=true] svg{animation:sway 1.5s ease-in-out infinite}
+.moving .chip,.clean .chip,.boot .chip{opacity:0;transform:translateY(-24px);pointer-events:none}.rec .chip{display:none}
+/* ---- video panels ---- */
+#vpanel{position:absolute;right:max(16px,calc(50% - 250px));bottom:82px;width:300px;padding:16px;border-radius:20px;background:rgba(250,251,252,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 16px 48px -10px rgba(20,28,44,.4)}
+#vpanel p{margin:0 0 10px;font-size:13px;font-weight:400;opacity:.7}.seg{display:flex;margin-bottom:8px;padding:3px;border-radius:12px;background:rgba(20,24,31,.07)}.seg button{flex:1;height:32px;border-radius:9px;font-size:13px}.seg button[aria-pressed=true]{background:#fff}
+.opt{display:block;width:100%;height:auto;padding:11px 14px;margin-top:6px;border-radius:12px;text-align:left;background:rgba(20,24,31,.05)}.opt:hover{background:rgba(20,24,31,.1)}.opt small{display:block;font-size:13px;font-weight:400;opacity:.65}.opt.main{background:#14181f;color:#fff}.opt.main:hover{background:#2a303b}
+#vbox{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#10141c;color:#f3f4f6;z-index:5;text-align:center}#vbox canvas,#vbox video{max-width:min(980px,88vw);max-height:66vh;border-radius:12px;display:block}#vbox[data-state=work] video,#vbox[data-state=done] canvas,#vbox[data-state=fail] video,#vbox[data-state=fail] canvas,#vbox:not([data-state=work]) .track,#vbox:not([data-state=done]) #vsave{display:none}
+.track{width:min(420px,70vw);height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#prog{height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}#vmsg{margin:0;font-variant-numeric:tabular-nums}.acts{display:flex;gap:10px}.acts button{padding:0 20px;background:rgba(255,255,255,.12)}#vsave{background:#fff!important;color:#14181f}
+#recbar{position:fixed;top:12px;left:0;right:0;display:none;justify-content:center;align-items:center;gap:14px;color:#fff;z-index:4}.rec #recbar{display:flex}#recbar button{padding:0 18px;background:#e5383b}#recbar b{font-weight:500;font-variant-numeric:tabular-nums}
+body.rec{background:#10141c}.rec .city,.rec .tools{display:none}
+#msg{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#a9bdd2,#dfe5ea);transition:opacity .5s;pointer-events:none;z-index:3}#msg.off{opacity:0}
+/* ---- the city dock: miniatures of the cities, with their names in the small button text ---- */
+#bar .city{display:none}
+#dock button{overflow:visible;height:auto}#dock img{display:block;pointer-events:none;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 2px 3px rgba(20,28,44,.26))}
+#cities b{display:block;pointer-events:none;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}#cities button:hover{opacity:1!important}
+/* wide screens: a column on the left. On hover the miniature grows a little, turns white behind and shows its name */
+@media(min-width:561px){
+#dock{--c:min(52px,calc((100vh - 170px)/5));position:absolute;left:16px;bottom:calc(50vh - 22px);translate:0 50%;width:calc(var(--c) + 8px);height:auto;padding:4px;border-radius:20px;z-index:2}#now{display:none!important}
+#cities{display:flex;flex-direction:column;gap:2px;width:var(--c)}#cities button{justify-content:flex-start;gap:0;width:var(--c);height:var(--c);border-radius:16px;transition:width .35s var(--ease),background .2s,box-shadow .25s}
+#cities img{flex:none;width:calc(var(--c)*.82);margin:0 calc(var(--c)*.09) calc(var(--c)*.06);transform-origin:50% 70%;transition:transform .35s var(--ease)}
+#cities .short{display:none}#cities .long{flex:none;opacity:0;transform:translateX(-6px);transition:opacity .12s,transform .35s var(--ease)}
+#cities button[aria-pressed=true]{background:#fff}#cities button:active img{transform:scale(.94)}
+#cities button:focus-visible{z-index:1;width:calc(var(--c) + var(--n) + 18px);background:#fff}#cities button:focus-visible .long{opacity:1;transform:translateX(4px)}
+}
+@media(min-width:561px) and (hover:hover){
+#cities button:hover{z-index:1;width:calc(var(--c) + var(--n) + 18px);background:#fff;box-shadow:0 4px 14px -4px rgba(20,28,44,.24)}
+#cities button:hover:not(:active) img{transform:scale(1.12)}#cities button:hover .long{opacity:1;transform:translateX(4px)}
+}
+/* phones: one row. The miniature of this city stands beside the weather; open, the same row holds all the cities */
+@media(max-width:560px){
+#fps{display:none}h1{left:20px;justify-content:flex-start}#vpanel{right:16px;left:16px;width:auto;bottom:140px}
+#bar{left:12px;right:12px;height:48px}#bar #wx{flex:1 1 0;min-width:0;margin-left:88px;transition:opacity .25s,transform .45s var(--ease)}
+#dock{position:absolute;left:0;bottom:0;width:80px;height:48px;padding:0;transition:width .45s var(--ease),height .45s var(--ease),border-radius .45s}
+#dock #now{position:absolute;inset:0;width:100%;transition:opacity .2s}#now img{position:absolute;left:5px;bottom:-1px;width:70px;animation:pop .5s cubic-bezier(.3,1.7,.5,1)}#now:active img{scale:.92}
+#cities{position:absolute;left:6px;bottom:6px;width:calc(100vw - 36px);height:84px;display:flex;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#cities button{flex:1;width:auto;min-width:0;height:84px;border-radius:18px;flex-direction:column;justify-content:flex-end;gap:3px;padding-bottom:6px}#cities button[aria-pressed=true]{background:#fff}
+#cities .long{display:none}
+#cities img{width:min(48px,14vw);transform:translateY(8px) scale(.6);transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.5,.5,1);transition-delay:calc(var(--i)*30ms)}
+#bar.open #wx{opacity:0;transform:translateX(24px);pointer-events:none}#bar.open #dock{width:100%;height:96px;border-radius:24px}#bar.open #now{opacity:0;pointer-events:none}
+#bar.open #cities{opacity:1;visibility:visible}#bar.open #cities img{transform:none}#bar.open #cities button[aria-pressed=true] img{transform:scale(1.08)}#bar.open #cities button:active img{transform:scale(.9)}
+}
+.rec #dock{display:none}
+@keyframes pop{from{transform:scale(.5) translateY(10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -1,0 +1,24 @@
+/* MAIN: starts everything and runs the clock */
+import { stage, loadCity, render, pace, restPace, warmUp } from './engine/stage.js';
+import { buildUI, buildDock, setTitle, fadeTitle, $ } from './engine/ui.js';
+import { tickNavigate } from './engine/navigate.js';
+import { buildVideo, capture, recording } from './engine/video.js';
+import { CITIES } from './cities/index.js';
+
+buildUI(); buildVideo();
+$('city').innerHTML = CITIES.filter(c => !c.hidden).map(c => `<option value="${c.id}"${c.load ? '' : ' disabled'}>${c.name}${c.load ? '' : ' (coming next)'}</option>`).join('');
+/* the city menu is 100 px wide and grows only when a name needs more room */
+const ruler = document.createElement('canvas').getContext('2d');
+function fitMenu(name) { const s = getComputedStyle($('city')); ruler.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; $('city').style.width = Math.max(100, Math.ceil(ruler.measureText(name).width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight)) + 2) + 'px'; }
+const markDock = buildDock(CITIES.filter(c => c.load && !c.hidden), id => show(id));
+async function show(id) { const c = CITIES.find(e => e.id === id && e.load) || CITIES[0]; $('city').value = c.id; fitMenu(c.name); markDock(c); setTitle(c.name); const { default: city } = await c.load(); await new Promise(r => setTimeout(r)); const extras = loadCity(city); extras.catch(console.error); }
+$('city').onchange = e => show(e.target.value);
+
+warmUp(); show(location.hash.slice(1) || 'paris');
+let last = 0, seen = 0;
+function loop(t) {
+  requestAnimationFrame(loop); const dt = last ? Math.max(0, Math.min((t - last) / 1000, .05)) : 0; last = t; if (stage.director || !stage.life) return;
+  pace(t, n => { $('fps').firstChild.data = n + ' '; }); tickNavigate(dt); render(dt); fadeTitle(); if (recording()) capture(t);
+  if (++seen === 2) { $('msg').classList.add('off'); document.body.classList.remove('boot'); window.__readyAt = performance.now(); }
+}
+requestAnimationFrame(loop); document.addEventListener('visibilitychange', restPace);

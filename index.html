@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas cities</title>
+<meta name="claude:search" content="An interactive 3D diorama of Paris at Christmas on a cut-away block of earth, like a realistic architectural model. Pick the weather: sunny with a rainbow, sunset, rainstorm with water spilling over the edge, snowfall or Christmas Eve. Shows the Eiffel Tower, Arc de Triomphe, Seine boats, a Christmas market, children throwing snowballs, skaters and people. Swipe to move, pinch to zoom, drag to turn. Makes its own teaser video or records yours.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}
+</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.core.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/shaders/OutputShader.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/engine/kit.js">
+<link rel="modulepreload" href="js/engine/noel.js">
+<link rel="modulepreload" href="js/engine/weather.js">
+<link rel="modulepreload" href="js/engine/sky.js">
+<link rel="modulepreload" href="js/engine/life.js">
+<link rel="modulepreload" href="js/engine/people.js">
+<link rel="modulepreload" href="js/engine/cars.js">
+<link rel="modulepreload" href="js/engine/vehicles.js">
+<link rel="modulepreload" href="js/engine/sound.js">
+<link rel="modulepreload" href="js/engine/lofi.js">
+<link rel="modulepreload" href="js/engine/stage.js">
+<link rel="modulepreload" href="js/engine/title.js">
+<link rel="modulepreload" href="js/engine/navigate.js">
+<link rel="modulepreload" href="js/engine/ui.js">
+<link rel="modulepreload" href="js/engine/video.js">
+<link rel="modulepreload" href="js/cities/index.js">
+<link rel="modulepreload" href="js/cities/paris.js">
+</head>
+<body class="boot">
+<div><canvas id="c" tabindex="0" role="img" aria-label="3D city model"></canvas></div>
+<button id="fps" title="Hide the frame counter (press F to show it again)" aria-label="Frames per second">-- <span>FPS</span></button>
+<div id="ui">
+  <h1 id="name"></h1>
+  <button class="chip" id="lnote" aria-pressed="false" aria-label="Music" title="Music"><svg viewBox="0 0 24 24"><mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path d="M0 0h24v24H0z" fill="#fff" stroke="none"/><path d="M4.500 2.500l17 17" stroke="#000" stroke-width="2.400"/></mask><g><path d="M9 17.500a2.750 2.750 0 11-5.500 0 2.750 2.750 0 015.500 0zM20 15.500a2.750 2.750 0 11-5.500 0 2.750 2.750 0 015.500 0z"/><path d="M9 17.500V6l11-2.500v12" fill="none"/></g><path class="slash" d="M3 3l18 18"/></svg></button>
+  <button class="chip" id="snd" aria-pressed="false" aria-label="City sound" title="City sound"><svg viewBox="0 0 24 24"><g><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="near" d="M15.500 9a4.200 4.200 0 010 6" fill="none"/><path d="M18.300 6.500a8 8 0 010 11" fill="none"/></g><path class="slash" d="M3 3l18 18"/></svg></button>
+  <!-- the video tool is kept for making videos, but its button is not shown -->
+  <div hidden><button id="rec" aria-label="Video" title="Make a video" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3"/></svg></button></div>
+  <div id="bar">
+    <!-- the city dock: a column on wide screens, one row on phones -->
+    <div class="tray" id="dock"><button id="now" aria-expanded="false" aria-controls="cities"></button><div id="cities" role="group" aria-label="Cities" inert></div></div>
+    <div class="tray city"><select id="city" aria-label="City"></select></div>
+    <div class="tray" id="wx" role="group" aria-label="Weather"></div>
+  </div>
+  <div id="vpanel" hidden>
+    <p>Shape and teaser quality</p>
+    <div id="vfmt" class="seg" role="group" aria-label="Shape"><button data-f="wide" aria-pressed="true">Wide</button><button data-f="square" aria-pressed="false">Square</button><button data-f="tall" aria-pressed="false">Tall</button></div>
+    <div id="vq" class="seg" role="group" aria-label="Teaser quality"><button data-q="hd" aria-pressed="true">HD</button><button data-q="4k" aria-pressed="false">4K</button></div>
+    <button class="opt main" id="vauto">Make a teaser for me<small>26 seconds, through every weather</small></button>
+    <button class="opt" id="vman">Record it myself<small>Up to 3 minutes, in HD, with your cursor</small></button>
+    <button class="opt" id="vhide">Just hide the buttons<small>Press H to bring them back</small></button>
+  </div>
+</div>
+<div id="recbar"><b id="rectime">0:00</b><button id="recstop">Stop and save</button></div>
+<div id="vbox" data-state="work" hidden><canvas id="shot"></canvas><video id="vplay" controls loop muted playsinline></video><p id="vmsg"></p><div class="track"><div id="prog"></div></div><div class="acts"><button id="vsave">Save video</button><button id="vclose">Close</button></div></div>
+<div id="msg" aria-live="polite">Building the city…</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
