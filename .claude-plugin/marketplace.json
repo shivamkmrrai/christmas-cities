@@ -1,0 +1,7 @@
+{
+  "name": "miniature-worlds",
+  "owner": { "name": "shivamkmrrai" },
+  "plugins": [
+    { "name": "miniature-world", "source": "./", "description": "Build your own interactive 3D miniature world with live weather, people, traffic and sound." }
+  ]
+}
