@@ -21,9 +21,9 @@ function fetchOthers() {
 $('city').onchange = e => show(e.target.value);
 
 warmUp(); show(location.hash.slice(1) || 'paris');
-let last = 0, seen = 0;
+let last = 0, seen = 0, odd = false;
 function loop(t) {
-  requestAnimationFrame(loop); const dt = last ? Math.max(0, Math.min((t - last) / 1000, .05)) : 0; last = t; if (stage.director || !stage.life) return;
+  requestAnimationFrame(loop); if (stage.half && (odd = !odd) && !stage.director) return; const dt = last ? Math.max(0, Math.min((t - last) / 1000, .05)) : 0; last = t; if (stage.director || !stage.life) return;
   pace(t, n => { $('fps').firstChild.data = n + ' '; }); tickNavigate(dt); render(dt); fadeTitle(); if (recording()) capture(t);
   if (++seen === 2) { $('msg').classList.add('off'); document.body.classList.remove('boot'); window.__readyAt = performance.now(); }
 }

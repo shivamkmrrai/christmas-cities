@@ -2,7 +2,7 @@
    Every piece carries a number: colour slot + 10 x limb.
    slots: 0 coat, 1 trousers, 2 skin, 3 hair, 4 accent (scarf, hat, bag), 5 dark, 6 white, 7 lips, 8 ears and nose, 9 leather. limbs: 1, 2 legs, 3, 4 arms */
 import * as THREE from 'three';
-import { merged, mtx, memo, put } from './kit.js';
+import { merged, mtx, memo, put, weld, small } from './kit.js';
 
 /* a soft, slightly square tube through rows [y, half depth, half width, shift x, shift z]; both ends are closed */
 export function loft(rows, seg = 12, pw = 2.5, shape) {
@@ -89,6 +89,6 @@ export function figure(pose, [coat, legsC, skin, hairC, acc], kind = 0, look = 0
     p.push(x, y + lift, z); N.push(a, b, A.normal.getZ(i)); const q = col(slot); slot === 8 ? C.push(q.r, q.g * .82, q.b * .78) : C.push(q.r, q.g, q.b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
 }
-export const person = (pose, x, y, z, turn, colours, { m = 'cloth', s = .43, kind = 0, look = 0, reach } = {}) => put(figure(pose, colours, kind, look, reach), m, 0xffffff, mtx(x, y, z, s, s, s, 0, turn), 0);
+export const person = (pose, x, y, z, turn, colours, { m = 'cloth', s = .43, kind = 0, look = 0, reach } = {}) => put(weld(figure(pose, colours, kind, look, reach), small ? .014 / s : 0), m, 0xffffff, mtx(x, y, z, s, s, s, 0, turn), 0);
 /* several coloured models as one */
 export const joined = L => { const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3]]) { const a = []; for (const q of L) for (const v of q.attributes[k].array) a.push(v); g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); } g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; };

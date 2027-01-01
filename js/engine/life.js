@@ -4,7 +4,7 @@ import { sledGeo } from './noel.js';
 import { human, LOOKS, person } from './people.js';
 import { car, SHAPES, headlights } from './cars.js';
 import { makeTraffic, makeTrains, BOATS } from './vehicles.js';
-import { WATER, waveAt, U, M, mat, flat, merged, mtx, rnd, rr, pick, small, solid, district, put, box, cyl, ball, memo, string, bulbs, WARM, NOISE } from './kit.js';
+import { detailed, WATER, waveAt, U, M, mat, flat, merged, mtx, rnd, rr, pick, small, solid, district, put, box, cyl, ball, memo, string, bulbs, WARM, NOISE } from './kit.js';
 
 const C = (rt, rb, h, x, y, z, s = 9, rz = 0, rx = 0) => [new THREE.CylinderGeometry(rt, rb, h, s), 0xffffff, mtx(x, y + h / 2, z, 1, 1, 1, rx, 0, rz)];
 const S = (r, x, y, z, sx = 1, sy = 1, sz = 1) => [new THREE.SphereGeometry(r, 10, 8), 0xffffff, mtx(x, y, z, sx, sy, sz)];
@@ -43,9 +43,9 @@ export function makeLife(city, group, snowGroup) {
   /* city.settle(f): lets a city move somebody who stands still a little, for example onto one step of a staircase */ if (city.settle) for (const f of folk) if (!f.l && !f.route) city.settle(f);
   folk.forEach(f => { f.kind = f.kind ?? Math.floor(rnd() * 3); f.s = f.s ?? rr(.9, 1.08) * (rnd() < .08 ? .66 : 1); f.um = !f.vendor && f.kind !== 3 && rnd() < .72 && f.s > .8 && f.skate === undefined; });
   const D = new THREE.Object3D(), colr = new THREE.Color();
-  const crowd = (geo, list, colours, gait) => { const g = geo; const n = list.length, set = (k, fn, s = 3) => { const a = new Float32Array(n * s); list.forEach((f, i) => a.set(fn(f), i * s)); g.setAttribute(k, new THREE.InstancedBufferAttribute(a, s)); }; colours.forEach((p, i) => set('c' + i, f => colr.set(f.c?.[i] ?? pick(p)).toArray())); set('gait', gait); const m = new THREE.InstancedMesh(g, flesh, n); m.receiveShadow = true; m.frustumCulled = false; m.userData.tiny = true; group.add(m); return m; };
-  const kinds = [0, 1, 2, 3].flatMap(k => { const all = folk.filter(f => f.kind === k); return Array.from({ length: LOOKS[k] }, (_, v) => [k, v, all.filter((_, i) => i % LOOKS[k] === v)]); }).map(([k, v, list]) => { return { list, m: crowd(human(k, v), list, [COATS, LEGS, SKIN, HAIR, ACC], f => [f.skate ? 2.6 : f.sp * 24, f.off ? 1 : (f.ph || rnd() * 9), f.l ? (f.skate ? .8 : 1) : 0]) }; });
-  const dogs = folk.filter(f => f.dog), dm = crowd(dog(), dogs, [[0x5c3d25, 0x1e1b19, 0xc9a876, 0xe5ded2, 0x8c6239], LEGS, SKIN, [0x2a1a10, 0x5c3d25], ACC], f => [f.sp * 40, f.ph, 1]);
+  const crowd = (geo, list, colours, gait) => { const g = geo; const n = list.length, set = (k, fn, s = 3) => { const a = new Float32Array(n * s); list.forEach((f, i) => a.set(fn(f), i * s)); g.setAttribute(k, new THREE.InstancedBufferAttribute(a, s)); }; colours.forEach((p, i) => set('c' + i, f => colr.set(f.c?.[i] ?? pick(p)).toArray())); set('gait', gait); const m = new THREE.InstancedMesh(g, flesh, n); m.receiveShadow = true; m.frustumCulled = false; m.userData.tiny = true; group.add(m); return detailed(m, HUMAN); };
+  const kinds = [0, 1, 2, 3].flatMap(k => { const all = folk.filter(f => f.kind === k); return Array.from({ length: LOOKS[k] }, (_, v) => [k, v, all.filter((_, i) => i % LOOKS[k] === v)]); }).map(([k, v, list]) => { return { list, m: crowd(memo(`human-${k}-${v}`, () => human(k, v)), list, [COATS, LEGS, SKIN, HAIR, ACC], f => [f.skate ? 2.6 : f.sp * 24, f.off ? 1 : (f.ph || rnd() * 9), f.l ? (f.skate ? .8 : 1) : 0]) }; });
+  const dogs = folk.filter(f => f.dog), dm = crowd(memo('dog', dog), dogs, [[0x5c3d25, 0x1e1b19, 0xc9a876, 0xe5ded2, 0x8c6239], LEGS, SKIN, [0x2a1a10, 0x5c3d25], ACC], f => [f.sp * 40, f.ph, 1]);
   /* umbrellas with ribs and a curved handle */
   const ug = merged([[new THREE.SphereGeometry(.3, 8, 4, 0, 6.2832, 0, .95).scale(1, .75, 1), 0xffffff, mtx(0, .98, 0)], [new THREE.CylinderGeometry(.007, .007, .62, 5), 0x222222, mtx(0, .92, 0)], [new THREE.ConeGeometry(.01, .06, 5), 0x222222, mtx(0, 1.23, 0)]]).translate(.075, .03, .10);
   const umat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, side: THREE.DoubleSide }), umf = folk.filter(f => f.um), um = new THREE.InstancedMesh(ug, umat, umf.length); umf.forEach((f, i) => um.setColorAt(i, colr.set(rnd() < .62 ? pick([0x16181c, 0x20262f, 0x2c2c30]) : pick([0x9c2028, 0x27507d, 0xc99a2e, 0xc9c3b4, 0x2f6552])))); um.frustumCulled = false; group.add(um);
@@ -55,7 +55,7 @@ export function makeLife(city, group, snowGroup) {
   /* two shapes take turns: a smooth saloon and a short hatchback */
   const carPaint = flat({ roughness: .22, metalness: .2, envMapIntensity: 1.6 }, [.9, 0, 0]), carTrim = flat({ vertexColors: true, roughness: .25, metalness: .1, envMapIntensity: 1.4 }, [.2, 0, 0]);
   const fleets = ['sedan', 'hatch'].map((k, q) => { const l = cars.filter((_, i) => i % 2 === q), K = memo('car-' + k, () => { const c = car(SHAPES[k], 0xffffff); return { ...c, body: merged(c.paint), rest: merged([...c.trim, ...c.win.map(([g]) => [g, 0x2a2e33, null])]), lamp: merged(c.lit) }; });
-    const ms = [...[[K.body, carPaint], [K.rest, carTrim], [K.lamp, M.glow]].map(([g, m]) => { const o = new THREE.InstancedMesh(g, m, l.length); o.receiveShadow = true; o.frustumCulled = false; return o; }), ...headlights(K.lamps, l.length)]; for (const m of ms) group.add(m); return { l, ms }; });
+    const ms = [...[[K.body, carPaint], [K.rest, carTrim], [K.lamp, M.glow]].map(([g, m]) => { const o = new THREE.InstancedMesh(g, m, l.length); o.receiveShadow = true; o.frustumCulled = false; return detailed(o); }), ...headlights(K.lamps, l.length)]; for (const m of ms) group.add(m); return { l, ms }; });
   cars.forEach((k, i) => fleets[i % 2].ms[0].setColorAt(i >> 1, colr.set(pick([0x15171a, 0xd9dcdf, 0x8b9096, 0x7a1a1e, 0x24405e, 0x3b4146, 0xc9b48a, 0xe5e5e2]))));
 
   /* buses, cabs and other named vehicles on open roads */

@@ -269,10 +269,10 @@ export function district(delay, fn) {
   const old = cur, om = mat4.clone(); cur = newBucket(); cur.delay = delay; mat4.identity(); fn(); const d = cur; cur = old; mat4.copy(om);
   for (const k in d.b) {
     const s = d.b[k], g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(s.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(s.c, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(s.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(s.c, 3)); g.setIndex(s.i);
     const m = new THREE.Mesh(g, M[k]); m.castShadow = m.receiveShadow = true; m.userData.tiny = /^(cloth|plain|metal|hedge|candy|sign\w*|gold|paint)$/.test(k) && delay >= 0; d.group.add(m);
   }
-  for (const k in d.i) { const s = d.i[k], m = new THREE.InstancedMesh(s.g, M[s.m], s.l.length); s.l.forEach((q, n) => m.setMatrixAt(n, q)); m.castShadow = s.sh; m.receiveShadow = true; m.computeBoundingSphere(); m.userData.tiny = /^(win|rail|needle|pad|cane)/.test(k); d.group.add(m); }
+  for (const k in d.i) { const s = d.i[k], m = new THREE.InstancedMesh(memo('weld-' + s.g.uuid, () => weld(s.g)), M[s.m], s.l.length); m.userData.snow = s.m === 'snowpad'; if (small && s.m === 'needle') { m.userData.levels = [m.geometry, m.geometry, m.geometry, memo('sparse-' + s.g.uuid, () => sparse(s.g))]; } s.l.forEach((q, n) => m.setMatrixAt(n, q)); m.castShadow = s.sh; m.receiveShadow = true; m.computeBoundingSphere(); m.userData.tiny = /^(win|rail|needle|pad|cane)/.test(k); d.group.add(m); }
   delete d.b; delete d.i; if (delay >= 0) districts.push(d); return d.group;
 }
 /* inside at(): everything that follows is built at this size */
@@ -280,12 +280,30 @@ export const sized = (x, y = x, z = x) => mat4.scale(new THREE.Vector3(x, y, z))
 export function at(x, y, z, ry, fn) { const old = mat4.clone(); mat4.multiply(tmp.makeRotationY(ry || 0).setPosition(x, y, z)); fn(); mat4.copy(old); }
 export const mtx = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 export function put(geo, m, c, local, jit = .04) {
-  const s = cur.b[m] ??= { p: [], n: [], u: [], c: [] }, X = local ? mat4.clone().multiply(local) : mat4;
+  const s = cur.b[m] ??= { p: [], n: [], u: [], c: [], i: [] }, X = local ? mat4.clone().multiply(local) : mat4;
   nm.getNormalMatrix(X); const j = 1 + (rnd() - .5) * 2 * jit, P = geo.attributes.position, N = geo.attributes.normal, Q = geo.attributes.uv, I = geo.index, C = geo.attributes.color; if (!C) col.set(c);
-  for (let q = 0, n = I ? I.count : P.count; q < n; q++) { const i = I ? I.getX(q) : q; if (C) col.fromBufferAttribute(C, i);
-    v3.fromBufferAttribute(P, i).applyMatrix4(X); s.p.push(v3.x, v3.y, v3.z); v3.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); s.n.push(v3.x, v3.y, v3.z);
+  const from = s.p.length / 3; for (let i = 0, n = P.count; i < n; i++) { if (C) col.fromBufferAttribute(C, i);
+    v3.fromBufferAttribute(P, i).applyMatrix4(X); s.p.push(v3.x || 0, v3.y || 0, v3.z || 0); v3.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); s.n.push(v3.x, v3.y, v3.z);
     Q ? s.u.push(Q.getX(i), Q.getY(i)) : s.u.push(0, 0); s.c.push(col.r * j, col.g * j, col.b * j); }
+  for (let q = 0, n = I ? I.count : P.count; q < n; q++) s.i.push(from + (I ? I.getX(q) : q)); /* corners are shared between triangles */
 }
+/* joins corners that lie in the same spot, so the graphics card works each one out once. cell 0: the shape stays exactly the same. cell above 0: corners closer together than this also join, which makes a lighter shape for far away */
+export function weld(g, cell = 0) {
+  const at = g.attributes, P = at.position, n = P.count, I = g.index, names = Object.keys(at).filter(k => !at[k].isInstancedBufferAttribute), K = [];
+  for (const k of names) { if (cell && (k === 'normal' || k === 'uv')) continue; const a = at[k].array, s = at[k].itemSize, q = k === 'position' ? 1 / (cell || 1e-5) : k === 'part' ? 10 : 500; for (let j = 0; j < s; j++) K.push([a, s, j, q]); }
+  const w = K.length, keys = new Int32Array(n * w), size = 1 << Math.ceil(Math.log2(n * 2 + 2)), slot = new Int32Array(size).fill(-1), first = [], map = new Uint32Array(n);
+  for (let i = 0; i < n; i++) { let h = 2166136261; for (let j = 0; j < w; j++) { const [a, s, o, q] = K[j], v = Math.round(a[i * s + o] * q); keys[i * w + j] = v; h = Math.imul(h ^ v, 16777619); h ^= h >>> 13; }
+    let b = h & size - 1; for (; ; b = b + 1 & size - 1) { const m = slot[b]; if (m < 0) { slot[b] = first.length; map[i] = first.length; first.push(i); break; } const f = first[m]; let same = true; for (let j = 0; j < w && same; j++) same = keys[f * w + j] === keys[i * w + j]; if (same) { map[i] = m; break; } } }
+  const N = first.length, r = new THREE.BufferGeometry(), hits = new Float32Array(N); for (let i = 0; i < n; i++) hits[map[i]]++;
+  for (const k of names) { const a = at[k].array, s = at[k].itemSize, out = new Float32Array(N * s); if (cell && k !== 'part') { for (let i = 0; i < n; i++) for (let j = 0; j < s; j++) out[map[i] * s + j] += a[i * s + j] / hits[map[i]]; if (k === 'normal') for (let m = 0; m < N; m++) { const q = m * 3, l = Math.hypot(out[q], out[q + 1], out[q + 2]); for (let j = 0; j < 3; j++) out[q + j] = l > .15 ? out[q + j] / l : a[first[m] * 3 + j]; } } else first.forEach((i, m) => { for (let j = 0; j < s; j++) out[m * s + j] = a[i * s + j]; }); r.setAttribute(k, new THREE.BufferAttribute(out, s)); }
+  const ix = [], total = I ? I.count : n; for (let t = 0; t < total; t += 3) { const [a, b, c] = [0, 1, 2].map(j => map[I ? I.getX(t + j) : t + j]); if (a !== b && b !== c && a !== c) ix.push(a, b, c); } r.setIndex(ix); return r;
+}
+/* people and vehicles in several levels of detail. Each level is used only while the corners it joins are less than about one screen pixel apart. scale: how large one unit of the shape is in the city */
+/* phones, seen from far: every third needle, each one wider, so a branch stays just as full */
+function sparse(g, k = 3) { const q = g.index ? g.toNonIndexed() : g, r = new THREE.BufferGeometry(), n = Math.floor(q.attributes.position.count / 3 / k); for (const key in q.attributes) { const a = q.attributes[key], s = a.itemSize * 3, out = new Float32Array(n * s); for (let t = 0; t < n; t++) { out.set(a.array.subarray(t * k * s, t * k * s + s), t * s); if (key === 'position') for (let j = 0; j < 3; j++) { const o = t * s, c = (out[o + j] + out[o + 3 + j] + out[o + 6 + j]) / 3; for (let v = 0; v < 3; v++) out[o + v * 3 + j] = c + (out[o + v * 3 + j] - c) * Math.sqrt(k); } } r.setAttribute(key, new THREE.BufferAttribute(out, a.itemSize)); } return r; }
+const CELLS = [0, .0065, .015, .03, .06], levels = new WeakMap();
+export function detailed(mesh, scale = 1) { const g = mesh.geometry; let l = levels.get(g); if (!l) { l = CELLS.map(c => weld(g, c / scale)); levels.set(g, l); } l = l.map(q => q.clone()); for (const k in g.attributes) if (g.attributes[k].isInstancedBufferAttribute) for (const q of l) q.setAttribute(k, g.attributes[k]); mesh.userData.levels = l; mesh.geometry = l[0]; return mesh; }
+export function pickLevel(mesh, px, full) { const l = mesh.userData.levels; let i = 0; if (!full) while (i < l.length - 1 && CELLS[i + 1] * px < (small ? 1 : .75)) i++; mesh.geometry = l[i]; }
 /* repeat a detailed piece cheaply */
 export function stamp(key, geo, m, local, sh = true) { const s = cur.i[key] ??= { g: geo(), m, l: [], sh }; s.l.push(mat4.clone().multiply(local)); }
 /* box without its hidden back, for the thousands of small window parts */

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { person } from './people.js';
 import { car, SHAPES, headlights } from './cars.js';
-import { U, mat, merged, mtx, rnd, rr, pick, put, box, cyl, ball, beam, memo } from './kit.js';
+import { detailed, U, mat, merged, mtx, rnd, rr, pick, put, box, cyl, ball, beam, memo } from './kit.js';
 
 const outline = p => { const s = new THREE.Shape(); p.forEach((q, i) => i ? (q.length > 2 ? s.quadraticCurveTo(...q) : s.lineTo(...q)) : s.moveTo(...q)); s.closePath(); return s; };
 const solidOf = (s, d, b) => new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -(d - 2 * b) / 2);
@@ -66,7 +66,7 @@ export function makeTraffic(city, group) {
   /* bus windows glow at night (white); car glass (black) is smoked and stays dark */ const glassM = mat({ ...o, roughness: .07, envMapIntensity: 1.5 }, `${CUT}gS=0.;gE=vec3(1.,.72,.42)*uNight*mix(.07,.62,vColor.r);diffuseColor.rgb=mix(vec3(.030,.034,.039),vec3(.007,.011,.015),vColor.r);`);
   const all = {}, list = [];
   for (const [pts, sp, names, starts, where] of city.traffic) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); if (where) c.arcLengthDivisions = 700; const L = c.getLength(); names.forEach((k, i) => { const v = { c, L, sp, k, i, where, o: starts ? starts[i] * L : (i + rr(-.14, .14)) / names.length * L }; (all[k] ??= []).push(v); list.push(v); }); }
-  const sets = Object.entries(all).map(([k, l]) => { const K = memo('vehicle-' + k, KINDS[k]), ms = [...[[K.body, paint], [K.win, glassM], [K.lit, lampM]].map(([g, m]) => { const q = new THREE.InstancedMesh(g, m, l.length); q.receiveShadow = true; q.frustumCulled = false; return q; }), ...headlights(K.lamps, l.length)]; for (const q of ms) group.add(q); return { K, l, ms }; });
+  const sets = Object.entries(all).map(([k, l]) => { const K = memo('vehicle-' + k, KINDS[k]), ms = [...[[K.body, paint], [K.win, glassM], [K.lit, lampM]].map(([g, m]) => { const q = new THREE.InstancedMesh(g, m, l.length); q.receiveShadow = true; q.frustumCulled = false; return detailed(q); }), ...headlights(K.lamps, l.length)]; for (const q of ms) group.add(q); return { K, l, ms }; });
   const D = new THREE.Object3D(), p = new THREE.Vector3(), d = new THREE.Vector3();
   return {
     shadows: list.length * 3,
@@ -163,7 +163,7 @@ export function makeTrains(city, group) {
   const o = { vertexColors: true, side: THREE.DoubleSide }, inner = (day, night) => `if(!gl_FrontFacing){diffuseColor.rgb=vec3(.16,.15,.14);gE=vec3(${day})+vec3(1.,.74,.44)*uNight*${night};}`;
   const paint = mat({ ...o, roughness: .22, metalness: .1, envMapIntensity: 1.4 }, `${CUT}gS=.4*smoothstep(.01,.10,max(diffuseColor.r,diffuseColor.b));gE=diffuseColor.rgb*uNight*.07;${inner('.02', '.35')}`), lampM = mat({ ...o, roughness: .5 }, `${CUT}gS=.2;gE=diffuseColor.rgb*(uNight*2.6+.25);`), glassM = mat({ ...o, color: 0x141b21, roughness: .07, envMapIntensity: 1.5 }, `${CUT}gS=0.;gE=mix(vec3(1.,.80,.55),vec3(.9,.95,1.),.25)*(uNight*1.05+(P.y<-1.?.45:.0));`);
   const sets = {}, runs = city.trains.map(r => { const c = new THREE.CatmullRomCurve3(r.path.map(p => new THREE.Vector3(...p)), false, 'centripetal'); c.arcLengthDivisions = 1400; const T = TRAINS[r.kind], S = sets[r.kind] ??= { T, ends: 0, mids: 0 }, run = { ...r, c, L: c.getLength(), T, S, e: S.ends, m: S.mids }; S.ends += 2; S.mids += Math.max(0, r.cars - 2); return run; });
-  for (const k in sets) { const S = sets[k], make = (end, n) => { const G = memo('train-' + k + end, () => trainCar(S.T, end)); return [[G.body, paint], [G.win, glassM], [G.lit, lampM]].filter(e => e[0] && n).map(([g, m]) => { const q = new THREE.InstancedMesh(g, m, n); q.receiveShadow = true; q.frustumCulled = false; group.add(q); return q; }); }; S.me = make(1, S.ends); S.mm = make(0, S.mids); }
+  for (const k in sets) { const S = sets[k], make = (end, n) => { const G = memo('train-' + k + end, () => trainCar(S.T, end)); return [[G.body, paint], [G.win, glassM], [G.lit, lampM]].filter(e => e[0] && n).map(([g, m]) => { const q = new THREE.InstancedMesh(g, m, n); q.receiveShadow = true; q.frustumCulled = false; group.add(q); return detailed(q); }); }; S.me = make(1, S.ends); S.mm = make(0, S.mids); }
   const D = new THREE.Object3D(), p = new THREE.Vector3(), q = new THREE.Vector3(), away = new THREE.Matrix4().makeScale(0, 0, 0);
   return { update(t) {
     for (const r of runs) { const { T, S } = r, head = r.where ? r.where(t) : (((t + (r.start || 0)) % r.every) + r.every) % r.every * r.speed, half = T.len / 2, gap = .07;

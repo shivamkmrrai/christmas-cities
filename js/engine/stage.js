@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { U, M, WATER, FLOOR, blank, small, districts, leafMesh, lampMap, resetKit, WIND, breezyLeaf } from './kit.js';
+import { U, M, WATER, FLOOR, blank, small, districts, leafMesh, lampMap, resetKit, WIND, breezyLeaf, pickLevel } from './kit.js';
 import { resetNoel } from './noel.js';
 import { river, makeFx, envFor } from './sky.js';
 import { WEATHER } from './weather.js';
@@ -45,7 +45,7 @@ Object.assign(stage, { camera, ctl, renderer, scene, fullDistance: 0 });
 
 /* ---------- picture: city, corner shading, glow, colour ---------- */
 /* One pass draws the city once, then takes corner shading from that same picture at half size */
-const sceneRT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) }), aoRT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false });
+const sceneRT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: small ? 2 : 4, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) }), aoRT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false });
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', un = { d: { value: null }, c: { value: null }, o: { value: null }, pi: { value: new THREE.Matrix4() }, pr: { value: new THREE.Matrix4() }, tx: { value: new THREE.Vector2() }, on: { value: 1 } };
 const POS = `uniform sampler2D d;uniform mat4 pi,pr;uniform vec2 tx;varying vec2 v;vec3 vp(vec2 u){u=(floor(u/tx+.25)+.5)*tx;vec4 q=pi*vec4(vec3(u,texture2D(d,u).r)*2.-1.,1.);return q.xyz/q.w;}`;
 const aoQ = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: un, vertexShader: VS, fragmentShader: POS + `void main(){float z=texture2D(d,v).r;if(z>=.99999){gl_FragColor=vec4(1.,1e3,0.,1.);return;}vec3 p=vp(v);vec3 r=vp(v+vec2(tx.x,0.))-p,l=p-vp(v-vec2(tx.x,0.)),t=vp(v+vec2(0.,tx.y))-p,b=p-vp(v-vec2(0.,tx.y));vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
@@ -63,7 +63,7 @@ const crisp = new CrispPass(); composer.addPass(crisp);
 
 /* ---------- size: fills the window, or a fixed frame while recording ---------- */
 let quality = 1, ceil = 1, frameSize = null;
-const cap = (w, h) => Math.min(devicePixelRatio, small ? 1.75 : 2, Math.sqrt((small ? 1.9e6 : 4.2e6) / (w * h)));
+const cap = (w, h) => Math.min(devicePixelRatio, small ? 1.5 : 2, Math.sqrt((small ? 1.2e6 : 4.2e6) / (w * h)));
 export function setFrame(f) { frameSize = f; crisp.enabled = !!f?.crisp; stage.crisp = f?.crisp || 1; U.uLine.value = stage.crisp > 1 ? 1.9 : 1; fit(); } /* {w, h, ratio, lift, crisp} or null */
 export function fit() {
   const w = frameSize?.w ?? innerWidth, h = frameSize?.h ?? innerHeight; if (!w || !h) return; const ratio = frameSize?.ratio ?? cap(w, h) * quality;
@@ -92,6 +92,7 @@ function blend(dt) {
   bg.material.uniforms.a.value.copy(now.top); bg.material.uniforms.b.value.copy(now.bot); bg.material.uniforms.f.value = flash * .16; bg.material.uniforms.s.value = Math.max(0, now.night - .6) * 2; floor.material.opacity = .55 - .2 * now.night;
   U.uSnow.value = now.snow; const sp = calm ? (goal.snow > .5 ? 1 : 0) : THREE.MathUtils.smoothstep(now.snow, .34, .62); C.play.visible = sp > .01 && clock - born > 1.5; C.play.scale.y = Math.max(.001, sp); U.uWet.value = now.wet; U.uRain.value = now.rain; U.uStorm.value = now.storm; U.uNight.value = now.night; U.uCloud.value = now.cloud; U.uSpill.value = now.spill; U.uAmb.value.copy(warmC.copy(now.bot).lerp(new THREE.Color(1, 1, 1), .35)).multiplyScalar(now.amb);
   C.fx.snow.material.uniforms.amt.value = now.snowfall; C.fx.snow.visible = now.snowfall > .01; C.fx.rain.visible = C.fx.crowns.visible = now.rain > .01; C.fx.splash.visible = now.spill > .01; for (const f of C.fx.falls) f.visible = now.spill > .01; const c = C.fx.clouds.material.uniforms; c.amt.value = now.clouds; c.grey.value = now.grey; c.flash.value = flash * .5; c.warm.value = now.warm; c.sunD.value.copy(now.sun).normalize(); c.sunC.value.copy(now.sunC).multiplyScalar(.16 + now.sunI * .135); C.fx.clouds.visible = now.clouds > .02; C.fx.rainbow.material.uniforms.amt.value = now.rainbow; C.fx.rainbow.visible = now.rainbow > .01; C.fx.spark.material.uniforms.amt.value = THREE.MathUtils.smoothstep(now.night, .7, 1); C.fx.spark.visible = now.night > .7;
+  for (const p of C.pads) p.visible = now.snow > .17; /* snow on the branches: flat and hidden until then */
   if (C.city.smokeLevel) C.fx.steam.material.uniforms.amt.value = C.city.smokeLevel(now); /* more smoke in cold weather */
   if (C.fx.petals) { WIND.uBreeze.value = now.breeze; C.fx.petals.visible = now.breeze > .01; }
 }
@@ -130,8 +131,9 @@ export async function loadCity(city) {
   const later = new THREE.Group(); for (const o of [...own, fx.spark]) later.add(o); root.remove(play);
   const prepare = (o) => { renderer.setRenderTarget(sceneRT); const p = renderer.compileAsync(o, camera, scene); renderer.setRenderTarget(null); return p; };
   await prepare(root);
-  if (old) { scene.remove(old.root); old.root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); old.lampT.dispose(); }
-  U.uLamp.value = lampT; scene.add(root); C = { city, root, mine, leaves, alive, play, life, fx, lampT }; born = clock; frame = 0; stage.busy = false; stage.life = life;
+  if (old) { scene.remove(old.root); old.root.traverse(o => { o.geometry?.dispose(); o.userData.levels?.forEach(g => g.dispose()); if (o.isInstancedMesh) o.dispose(); }); old.lampT.dispose(); }
+  const pads = [], lod = []; root.traverse(o => { if (o.userData.snow) pads.push(o); if (o.userData.levels) lod.push(o); });
+  U.uLamp.value = lampT; scene.add(root); C = { pads, lod, city, root, mine, leaves, alive, play, life, fx, lampT }; born = clock; frame = 0; stage.busy = false; stage.life = life; restPace();
   C.ready = (async () => { await new Promise(r => setTimeout(r, old || calm ? 50 : 900)); for (const k in WEATHER) { envs[k] ??= envFor(pm, WEATHER[k]); await new Promise(r => setTimeout(r, 30)); } await prepare(play); await prepare(later); root.add(play); while (later.children.length) fx.group.add(later.children[0]); stage.allReady = true; })();
   return C.ready;
 }
@@ -148,19 +150,27 @@ const shadowSun = new THREE.Vector3(); let shadowLeaf = -1, shadowSnow = -1;
 export function render(dt) {
   if (!C) return; clock += dt; U.uTime.value = clock; blend(dt); const rising = rise(); C.life.update(clock, dt, now); sound.tick({ rain: now.rain, spill: now.spill, storm: now.storm, xmas: stage.weather === 'christmas' }, clock);
   if (stage.director) stage.director(dt); else { const far = step(stage.zoom, .7, .95); ctl.autoRotate = !calm && !stage.held && far > 0; ctl.autoRotateSpeed = .5 * Math.cos(clock * .13) * far; ctl.update(dt); }
-  const D = camera.position.distanceTo(ctl.target); stage.zoom = D / dist0; U.uPx.value = canvas.height / (2 * Math.tan(camera.fov * Math.PI / 360) * D); camera.near = Math.max(6, D - 70); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-  if (frame > 0 && (frame % 2 === 0 || frame < 4 || stage.director)) mirror();
+  const D = camera.position.distanceTo(ctl.target); stage.zoom = D / dist0; U.uPx.value = canvas.height / (2 * Math.tan(camera.fov * Math.PI / 360) * D); for (const m of C.lod) pickLevel(m, U.uPx.value * (light ? .6 : 1), !!frameSize); camera.near = Math.max(6, D - 70); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  if (frame > 0 && (frame % (light ? 8 : small ? 3 : 2) === 0 || frame < 4 || stage.director)) mirror();
   /* shadows are redrawn only while the sun is moving or the city is rising */
   const moved = shadowSun.distanceTo(now.sun) > .04 || Math.abs(shadowLeaf - now.leaf) > .02 || Math.abs(shadowSnow - now.snow) > .06 || rising || frame < 4; if (moved && (frame % 3 === 0 || frame < 4)) { renderer.shadowMap.needsUpdate = true; shadowSun.copy(now.sun); shadowSnow = now.snow; shadowLeaf = rising ? -1 : now.leaf; }
   composer.render(); frame++; stage.frames++;
 }
 /* keeps things smooth: picture sharpness gives way before movement does */
-let tick = 0, t0 = 0, bad = 0, good = 0, settle = 0;
+let tick = 0, t0 = 0, bad = 0, good = 0, settle = 0, before = 0, step3 = 0, light = false;
+const sharp = q => { quality = q; settle = Math.min(settle, 7); fit(); };
 export function pace(t, show) {
   if (!t0) { t0 = t; tick = 0; return; } tick++; const el = t - t0; if (el < 500) return; const fps = tick * 1000 / el; tick = 0; t0 = t; show(Math.round(fps)); if (document.hidden || frameSize || settle++ < 9) return;
-  if (fps < 56) { good = 0; if (++bad >= 2) { bad = 0; if (quality > .55) { ceil = quality * .97; quality = Math.max(.55, quality * (fps < 42 ? .78 : .9)); fit(); } else un.on.value = 0; } }
+  if (fps < (small ? 50 : 56)) { good = 0; if (++bad >= 2) { bad = 0; slower(fps); } }
   else { bad = 0; if (++good > 12 && quality < ceil - .06 && fps > 75) { good = 0; quality = Math.min(ceil, quality * 1.08); fit(); } }
 }
-export function restPace() { t0 = 0; settle = 5; }
+/* every change of sharpness costs a short hitch, so: few, large steps. A step that did not help is taken back, because then sharpness was not the problem, or the phone is saving power */
+function slower(fps) {
+  if (step3 === 0) {
+    const helped = !before || fps > before * 1.08; if (helped && quality > .6) { before = fps; ceil = quality * .97; sharp(Math.max(.55, quality * .75)); return; }
+    if (!helped) sharp(Math.min(1, quality / .75)); step3 = helped || small ? 1 : 2; if (step3 === 1) { un.on.value = 0; light = small; settle = Math.min(settle, 7); }
+  } else if (step3 === 1) { step3 = 2; stage.half = small && fps > 33 && fps < 48; } /* last resort on phones: every second frame, because an even 30 looks smoother than a jumpy 40 */
+}
+export function restPace() { t0 = 0; bad = 0; settle = Math.min(settle, 5); }
 /* for tests */
 export const debug = { now, set: t => { clock = t; born = Math.min(born, t - 9); }, reset: () => { frame = 0; } };
