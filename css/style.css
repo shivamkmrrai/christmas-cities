@@ -68,3 +68,5 @@ body.rec{background:#10141c}.rec .city,.rec .tools{display:none}
 .rec #dock{display:none}
 @keyframes pop{from{transform:scale(.5) translateY(10px);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* phones: no blur behind the buttons. It had to be redone for every frame of the moving picture, and over the plain sky it is hardly seen */
+@media(max-width:560px),(pointer:coarse){.tray,.chip{-webkit-backdrop-filter:none;backdrop-filter:none}}

@@ -2,7 +2,7 @@
    Nothing here knows any city, and no city loads this file unless it imports it. */
 import * as THREE from 'three';
 import { figure, loft, blob } from './people.js';
-import { FLOOR, WATER, U, M, NOISE, REFLECT, mat, merged, mtx, stamp, small } from './kit.js';
+import { detailed, FLOOR, WATER, U, M, NOISE, REFLECT, mat, merged, mtx, stamp, small } from './kit.js';
 
 /* ---------- noise for shaping the ground. It has its own random numbers, so the order of the shared ones never changes ---------- */
 const TB = new Float32Array(65536); { let q = 7907; for (let i = 0; i < 65536; i++) { q = q * 16807 % 2147483647; TB[i] = q / 2147483647; } }
@@ -270,7 +270,7 @@ export const herd = (list, groundY) => ({ group }) => {
 /* big patches with a slightly ragged edge; face, belly line and lower legs stay white */ vec3 o=vObj+vec3(vCow.x*2.31,vCow.x*1.17,vCow.x*3.7);float pa=n3(o*vec3(5.6,5.6,5.0))*.86+n3(o*15.)*.10+n3(o*44.)*.04;float head=smoothstep(.375,.400,vObj.x);pa*=1.-.85*head;pa*=1.-.85*smoothstep(.235,.185,vObj.y);pa-=.10*smoothstep(.33,.27,vObj.y);
 vec3 hide=mix(br*(1.+.35*smoothstep(.34,.24,vObj.y)),mix(vec3(.80,.765,.70),rd*(.86+.28*n3(o*9.)),smoothstep(.450,.468,pa)),vCow.y);diffuseColor.rgb=mix(diffuseColor.rgb,hide,w)*(.85+.25*n3(P*26.));gE=diffuseColor.rgb*uNight*.05;`,
     { vhead: 'attribute float part;attribute vec3 cow;varying vec3 vCow;varying vec3 vObj;', vert: `vCow=cow;vObj=position;{float t=uTime,c=fract(t*(.030+.012*cow.z)+cow.x*.37),dn=smoothstep(.02,.10,c)*smoothstep(.72,.62,c);if(part>.5&&part<1.5){vec2 q=transformed.xy-vec2(.27,.42);float a=-1.42*dn-.05*dn*sin(t*3.1+cow.x*5.)+.05*sin(t*.7+cow.x),k=clamp((length(q)-.03)/.09,0.,1.);a*=k;transformed.xy=vec2(cos(a)*q.x-sin(a)*q.y,sin(a)*q.x+cos(a)*q.y)+vec2(.27,.42);float b=(1.-dn)*.62*sin(t*.33+cow.x*4.)*k,x=transformed.x-.27;transformed.xz=vec2(.27+cos(b)*x-sin(b)*transformed.z,sin(b)*x+cos(b)*transformed.z);}
-if(part>1.5){float s=.38*sin(t*1.9+cow.x*9.)*smoothstep(.2,.9,sin(t*.43+cow.x*3.));transformed.z+=(.44-position.y)*s;}}` }), n); m.receiveShadow = true; m.frustumCulled = false; m.userData.tiny = true; group.add(m);
+if(part>1.5){float s=.38*sin(t*1.9+cow.x*9.)*smoothstep(.2,.9,sin(t*.43+cow.x*3.));transformed.z+=(.44-position.y)*s;}}` }), n); m.receiveShadow = true; m.frustumCulled = false; m.userData.tiny = true; if (small) detailed(m, 1.35); /* phones: lighter cows while they are far away */ group.add(m);
   const D = new THREE.Object3D(); return { shadows: n, list, update(t, w, shade) { const k = smooth(.22, .5, w.snow), out = 1 - smooth(.02, .14, w.snow); /* on the meadow only once the snow is all but gone */ list.forEach((c, i) => { const s = Math.max(.0001, c.s * (c.barn ? k : out)), y = c.y ?? groundY(c.x, c.z); D.position.set(c.x, y, c.z); D.rotation.set(0, -c.a + Math.sin(t * .11 + i * 2.1) * .12, 0); D.scale.setScalar(s); D.updateMatrix(); m.setMatrixAt(i, D.matrix); shade(c.x, y, c.z, .4 * s, .12 * s, .33 * s, D.rotation.y); }); m.instanceMatrix.needsUpdate = true; } };
 };
 

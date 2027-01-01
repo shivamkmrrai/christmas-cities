@@ -4,6 +4,7 @@ import { buildUI, buildDock, setTitle, fadeTitle, $ } from './engine/ui.js';
 import { tickNavigate } from './engine/navigate.js';
 import { buildVideo, capture, recording } from './engine/video.js';
 import { CITIES } from './cities/index.js';
+import { small } from './engine/kit.js';
 
 buildUI(); buildVideo();
 $('city').innerHTML = CITIES.filter(c => !c.hidden).map(c => `<option value="${c.id}"${c.load ? '' : ' disabled'}>${c.name}${c.load ? '' : ' (coming next)'}</option>`).join('');
@@ -21,9 +22,11 @@ function fetchOthers() {
 $('city').onchange = e => show(e.target.value);
 
 warmUp(); show(location.hash.slice(1) || 'paris');
-let last = 0, seen = 0, odd = false;
+let last = 0, seen = 0, odd = false, was = 0, gap = 16.7; /* gap: the usual time between two calls, which shows how fast this screen is */
 function loop(t) {
-  requestAnimationFrame(loop); if (stage.half && (odd = !odd) && !stage.director) return; const dt = last ? Math.max(0, Math.min((t - last) / 1000, .05)) : 0; last = t; if (stage.director || !stage.life) return;
+  requestAnimationFrame(loop); if (was) gap += (Math.min(t - was, 50) - gap) * .05; was = t; if (stage.half && (odd = !odd) && !stage.director) return;
+  if (small && gap < 11 && last && t - last < 12 && !stage.director) return; /* fast phone screens (120 a second): an even 60 looks smoother than a speed that jumps up and down */
+  const dt = last ? Math.max(0, Math.min((t - last) / 1000, .05)) : 0; last = t; if (stage.director || !stage.life) return;
   pace(t, n => { $('fps').firstChild.data = n + ' '; }); tickNavigate(dt); render(dt); fadeTitle(); if (recording()) capture(t);
   if (++seen === 2) { $('msg').classList.add('off'); document.body.classList.remove('boot'); window.__readyAt = performance.now(); }
 }
